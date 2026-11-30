@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🌾 Vithai360 Smart Recommendation</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f7f4;
+margin:0;
+}
+
+.container{
+width:450px;
+margin:50px auto;
+background:#2e7d32;
+padding:25px;
+border-radius:10px;
+color:white;
+}
+
+h2{
+text-align:center;
+}
+
+input{
+width:100%;
+padding:10px;
+margin-top:10px;
+border-radius:5px;
+border:none;
+}
+
+button{
+margin-top:15px;
+width:100%;
+padding:10px;
+background:#1b5e20;
+color:white;
+border:none;
+cursor:pointer;
+border-radius:5px;
+}
+
+button:hover{
+background:#2e7d32;
+}
+
+.best{
+background:#e8f5e9;
+padding:10px;
+border-left:5px solid green;
+font-weight:bold;
+}
+
+.result{
+background:#e8f5e9;
+color:black;
+padding:15px;
+margin-top:15px;
+border-radius:8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🌱 Vithai360 Crop System</h2>
+
+<form onsubmit="getRecommendation(event)">
+
+<input type="text" id="soil" placeholder="Enter Soil Type (Loamy, Black...)" required>
+
+<input type="text" id="location" placeholder="Enter Location (e.g Chennai)" required>
+
+<button id="btn" type="submit">Get Recommendation</button>
+
+</form>
+
+<div id="result" class="result"></div>
+
+<br><br>
+<button onclick="goHome()">⬅ Back to Home</button>
+
+</div>
+
+<script>
+async function getRecommendation(event){
+
+    event.preventDefault();
+
+    const btn = document.getElementById("btn");
+    const resultBox = document.getElementById("result");
+
+    btn.disabled = true;
+    btn.innerText = "Processing...";
+
+    const soil = document.getElementById("soil").value.trim();
+    const location = document.getElementById("location").value.trim();
+
+    resultBox.innerHTML = "⏳ Getting recommendation...";
+
+    try{
+
+        const response = await fetch(
+            "http://127.0.0.1:8000/recommend",
+            {
+                method:"POST",
+                headers:{
+                    "Content-Type":"application/json"
+                },
+                body:JSON.stringify({
+                    soil: soil,
+                    location: location
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if(data.error){
+            resultBox.innerHTML = "❌ " + data.error;
+            return;
+        }
+
+        const weather = data.weather || {};
+        const advice = data.advice || {};
+
+        resultBox.innerHTML = `
+        <h3>📍 Location: ${location}</h3>
+
+        <p>🌱 Soil: ${soil}</p>
+
+        <h3 style="color:green">🌾 Recommended Crop</h3>
+
+        <div class="best">
+        🥇 ${data.recommended_crop || "N/A"}
+        </div>
+
+        <h3>🌦 Weather</h3>
+
+        <p>🌡 Temperature: ${weather.temperature ?? "N/A"} °C</p>
+        <p>💧 Humidity: ${weather.humidity ?? "N/A"}%</p>
+        <p>🌤 Condition: ${weather.condition ?? "N/A"}</p>
+
+        <h3>💧 Irrigation</h3>
+        <p>${advice.irrigation ?? "N/A"}</p>
+
+        <h3>🌿 Fertilizer</h3>
+        <p>${advice.fertilizer ?? "N/A"}</p>
+
+        <h3>🐛 Pesticide</h3>
+        <p>${advice.pesticide ?? "N/A"}</p>
+
+        <h3>⏳ Duration</h3>
+        <p>${advice.duration ?? "N/A"}</p>
+        `;
+
+    }
+    catch(err){
+
+        console.error(err);
+
+        resultBox.innerHTML =
+        "❌ Backend not responding";
+
+    }
+
+    btn.disabled = false;
+    btn.innerText = "Get Recommendation";
+}
+
+// BACK BUTTON FUNCTION
+function goHome() {
+    window.location.href = "index.html";
+}
+</script>
+</body>
+</html>

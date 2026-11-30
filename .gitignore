@@ -1,0 +1,8 @@
+venv/
+Vithai360/venv/
+Vithai360/backend/__pycache__/
+Vithai360/backend/.env
+Vithai360/backend/venv/
+__pycache__/
+*.pyc
+.env

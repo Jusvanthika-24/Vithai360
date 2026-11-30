@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>💰 Cost & Income Prediction | Vithai360</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    background-color: #f2f2f2;
+    margin: 0;
+}
+
+/* HEADER */
+.header{
+    background:#2e7d32;
+    color:white;
+    padding:12px;
+    text-align:center;
+    font-size:18px;
+}
+
+/* LAYOUT */
+.wrapper{
+    display:flex;
+    justify-content:center;
+    gap:20px;
+    padding:20px;
+    flex-wrap:wrap;
+}
+
+/* FORM BOX */
+.container {
+    width: 350px;
+    background-color: #2e7d32;
+    padding: 16px;
+    border-radius: 10px;
+    color: white;
+}
+
+h2 {
+    text-align: center;
+    font-size: 17px;
+}
+
+label {
+    font-weight: bold;
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+input {
+    width: 100%;
+    padding: 6px;
+    margin: 4px 0 10px 0;
+}
+
+button {
+    background-color: #1b5e20;
+    color: white;
+    border: none;
+    padding: 8px;
+    width: 100%;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+.home-btn {
+    background-color: #0d47a1;
+    margin-top: 8px;
+}
+
+/* RESULT + GRAPH BOX */
+.card {
+    width: 500px;
+    background:white;
+    padding:16px;
+    border-radius:10px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.1);
+}
+
+/* RESULT */
+.result {
+    background-color: #e8f5e9;
+    color: black;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+/* CHART FIX */
+canvas {
+    width:100% !important;
+    height:250px !important;
+    display:block;
+    margin:auto;
+}
+
+/* PIE SMALLER */
+.small {
+    height:220px !important;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">💰 Vithai360 - Cost & Income Prediction</div>
+
+<div class="wrapper">
+
+<!-- FORM -->
+<div class="container">
+
+<h2>🌾 Farming Input</h2>
+
+<label>Crop</label>
+<input type="text" id="crop">
+
+<label>Land Area</label>
+<input type="number" id="area">
+
+<label>Seed Cost</label>
+<input type="number" id="seed">
+
+<label>Irrigation Cost</label>
+<input type="number" id="irrigation">
+
+<label>Fertilizer Cost</label>
+<input type="number" id="fertilizer">
+
+<label>Labour Cost</label>
+<input type="number" id="labour">
+
+<button onclick="calculate()">Calculate</button>
+<button class="home-btn" onclick="goHome()">🏠 Back to Home</button>
+
+</div>
+
+<!-- RESULT + CHART -->
+<div class="card">
+
+<div id="result" class="result">
+📊 Enter data and click calculate
+</div>
+
+<h3>📊 Cost vs Income</h3>
+<canvas id="financeChart"></canvas>
+
+<h3>🥧 Cost Breakdown</h3>
+<canvas id="costChart" class="small"></canvas>
+
+</div>
+
+</div>
+
+<script>
+
+let financeChart, costChart;
+
+function goHome(){
+    window.location.href = "index.html";
+}
+
+function calculate(){
+
+    const crop = document.getElementById("crop").value;
+    const area = Number(document.getElementById("area").value);
+
+    const seed = Number(document.getElementById("seed").value) || 0;
+    const irrigation = Number(document.getElementById("irrigation").value) || 0;
+    const fertilizer = Number(document.getElementById("fertilizer").value) || 0;
+    const labour = Number(document.getElementById("labour").value) || 0;
+
+    const totalCost = seed + irrigation + fertilizer + labour;
+
+    fetch("http://127.0.0.1:8000/cost-predict", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ crop, area, cost: totalCost })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        document.getElementById("result").innerHTML = `
+        🌾 Crop: ${crop}<br>
+        📐 Area: ${area} acres<br>
+        💰 Cost: ₹${totalCost}<br>
+        🌾 Yield: ${data.yield} kg<br>
+        📈 Price: ₹${data.price}/kg<br>
+        💵 Income: ₹${data.income}<br>
+        📊 Profit: ₹${data.profit}<br>
+        `;
+
+        drawCharts(totalCost, data.income, seed, irrigation, fertilizer, labour);
+    })
+    .catch(() => alert("Backend not running"));
+}
+
+function drawCharts(totalCost, income, seed, irrigation, fertilizer, labour){
+
+    if(financeChart) financeChart.destroy();
+    if(costChart) costChart.destroy();
+
+    /* BAR CHART */
+    financeChart = new Chart(document.getElementById("financeChart"), {
+        type: 'bar',
+        data: {
+            labels: ['Cost', 'Income', 'Profit'],
+            datasets: [{
+                label: '₹ Amount',
+                data: [totalCost, income, income - totalCost],
+                backgroundColor: ['#e53935','#43a047','#1e88e5']
+            }]
+        },
+        options: {
+            plugins: {
+                legend: { display: true },
+                tooltip: { enabled: true }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: { display: true, text: "Amount (₹)" }
+                }
+            }
+        }
+    });
+
+    /* PIE CHART (FIXED CIRCLE) */
+    costChart = new Chart(document.getElementById("costChart"), {
+        type: 'pie',
+        data: {
+            labels: ['Seed','Irrigation','Fertilizer','Labour'],
+            datasets: [{
+                data: [seed, irrigation, fertilizer, labour]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            aspectRatio: 1,   // ⭐ THIS FIXES CIRCLE SHAPE
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom'
+                },
+                tooltip: {
+                    enabled: true
+                }
+            }
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>

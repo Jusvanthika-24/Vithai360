@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>📊 Market Information | Vithai360</title>
+
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    width: 650px;
+    margin: 40px auto;
+    background: #2e7d32;
+    padding: 25px;
+    border-radius: 10px;
+    color: white;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+label {
+    font-weight: bold;
+    display: block;
+    margin-top: 10px;
+}
+
+input {
+    width: 100%;
+    padding: 11px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 5px;
+    font-size: 15px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+button {
+    width: 100%;
+    background: #1b5e20;
+    color: white;
+    border: none;
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+button:hover {
+    background: #145a1a;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.result {
+    background: #e8f5e9;
+    color: black;
+    padding: 20px;
+    border-radius: 8px;
+    margin-top: 20px;
+    min-height: 100px;
+    line-height: 1.8;
+}
+
+.result h3 {
+    margin-top: 0;
+    color: #1b5e20;
+}
+
+.error {
+    color: #b00020;
+}
+
+@media (max-width: 720px) {
+
+    .container {
+        width: auto;
+        margin: 20px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>📊 Market Information</h2>
+
+<label for="crop">
+    🌾 Enter Crop Name
+</label>
+
+<input
+    id="crop"
+    type="text"
+    placeholder="Example: rice, wheat, cotton"
+    autocomplete="off"
+>
+
+<button
+    id="marketBtn"
+    onclick="getMarketPrice()"
+>
+    Get Market Price
+</button>
+
+<div
+    id="result"
+    class="result"
+>
+    Enter a crop name to view market information.
+</div>
+
+<button onclick="goHome()">
+    ⬅ Back to Home
+</button>
+
+</div>
+
+<script>
+
+async function getMarketPrice() {
+
+    const cropInput =
+        document.getElementById("crop");
+
+    const result =
+        document.getElementById("result");
+
+    const button =
+        document.getElementById("marketBtn");
+
+    const crop =
+        cropInput.value
+        .trim()
+        .toLowerCase();
+
+    // ================= VALIDATION =================
+
+    if (!crop) {
+
+        alert("Please enter a crop name");
+
+        cropInput.focus();
+
+        return;
+    }
+
+    // ================= LOADING =================
+
+    button.disabled = true;
+
+    button.innerText =
+        "Fetching...";
+
+    result.innerHTML = `
+        <h3>⏳ Fetching Market Information...</h3>
+        <p>Please wait...</p>
+    `;
+
+    try {
+
+        // ================= CALL BACKEND =================
+
+        const response = await fetch(
+            `http://127.0.0.1:8000/market/${encodeURIComponent(crop)}`
+        );
+
+        if (!response.ok) {
+
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+        }
+
+        const data =
+            await response.json();
+
+        console.log(
+            "Market Response:",
+            data
+        );
+
+        // ================= UNAVAILABLE =================
+
+        if (
+            data.available === false ||
+            data.price === null ||
+            data.price === undefined
+        ) {
+
+            result.innerHTML = `
+
+                <h3 class="error">
+                    ⚠ Market Information Unavailable
+                </h3>
+
+                <p>
+                    Price information is not available for
+                    <strong>${data.crop || formatCropName(crop)}</strong>.
+                </p>
+
+            `;
+
+            return;
+        }
+
+        // ================= PRICE FORMAT =================
+
+        const price =
+            Number(data.price);
+
+        const formattedPrice =
+            `₹ ${price.toLocaleString("en-IN")} / quintal`;
+
+        // ================= DISPLAY =================
+
+        result.innerHTML = `
+
+            <h3>
+                📊 Market Details
+            </h3>
+
+            <p>
+                <strong>🌾 Crop:</strong>
+                ${data.crop || formatCropName(crop)}
+            </p>
+
+            <p>
+                <strong>🏪 Market:</strong>
+                ${data.market || "Agmarknet"}
+            </p>
+
+            <p>
+                <strong>💰 Price:</strong>
+                ${formattedPrice}
+            </p>
+
+            <p>
+                <strong>📡 Source:</strong>
+                ${data.source || "Market Data"}
+            </p>
+
+        `;
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Market Error:",
+            error
+        );
+
+        result.innerHTML = `
+
+            <h3 class="error">
+                ❌ Backend Connection Error
+            </h3>
+
+            <p>
+                Unable to connect to Vithai360 backend.
+            </p>
+
+        `;
+
+    }
+
+    finally {
+
+        button.disabled = false;
+
+        button.innerText =
+            "Get Market Price";
+    }
+
+}
+
+
+// ================= FORMAT CROP =================
+
+function formatCropName(crop) {
+
+    return crop
+        .charAt(0)
+        .toUpperCase()
+        +
+        crop.slice(1);
+}
+
+
+// ================= BACK HOME =================
+
+function goHome() {
+
+    window.location.href =
+        "index.html";
+}
+
+
+// ================= ENTER KEY =================
+
+document
+.getElementById("crop")
+.addEventListener(
+    "keydown",
+    function(event) {
+
+        if (event.key === "Enter") {
+
+            event.preventDefault();
+
+            getMarketPrice();
+        }
+    }
+);
+
+</script>
+
+</body>
+
+</html>
